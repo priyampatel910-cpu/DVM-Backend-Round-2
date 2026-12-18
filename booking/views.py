@@ -54,7 +54,7 @@ def events_book(request, event_id):
                     'event' : event,
                 })
 
-            balance_updated = User.objects.filter(pk=user.pk, balance__gte=event.ticketprice).update(balance=F("balance") - event.ticketprice)
+            User.objects.filter(pk=user.pk, balance__gte=event.ticketprice).update(balance=F("balance") - event.ticketprice)
 
             event.booked_slots = F('booked_slots') + 1
 
