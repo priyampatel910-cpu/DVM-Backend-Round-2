@@ -38,6 +38,18 @@ class EventCreateForm(forms.ModelForm):
             "ticketprice",
             "available_slots"
         ]
-        widgets = {
-            "date": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+
+        labels = {
+            'datetime': 'Date and time',
+            'ticketprice': 'Ticket price (in Rs.)',
         }
+
+        widgets = {
+            "datetime": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        }
+
+
+class SlotCountForm(forms.Form):
+    slot = forms.IntegerField(
+        min_value=1, max_value=20, label="How many slots? (Enter 1 if event is not slot based.)"
+    )

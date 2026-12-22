@@ -264,6 +264,10 @@
             <p>Login to your account to access events</p>
         </header>
 
+        {% if message %}
+            <p style="color: darkred;"> {{message}} </p>
+        {% endif %}
+
         <form class="auth-form" action="{% url 'users:login' %}" method="POST">
             {% csrf_token %}
             <div class="field-group">

@@ -6,57 +6,65 @@ from django.utils import timezone
 
 class Event(models.Model):
     name = models.CharField()
-    category = models.CharField(null=True,
-        blank=True,
-        default=None,
-    )
-    description = models.CharField(
-        null=True,
-        default="No description was added.",
-    )
+
+    category = models.CharField(blank=True, default='')
+
+    description = models.CharField(blank=True, default="No description was added.")
+
     venue = models.CharField()
-    datetime = models.DateTimeField(
-        help_text="Please use the following format: YYYY-MM-DD HH:MM:SS",
-    )
-    ticketprice = models.PositiveIntegerField()
+
+    datetime = models.DateTimeField(help_text="Please use the following format: YYYY-MM-DD HH:MM:SS",)
+
     organizer = models.ForeignKey(
-        User,
-        default=None,
-        on_delete=models.CASCADE,
-        related_name="organized_events",
-    )
-    available_slots = models.PositiveIntegerField(
-        default=0,
-    )
-    booked_slots = models.PositiveIntegerField(
-        default=0,
-    )
-    audience = models.ManyToManyField(
-        User,
-        related_name="events",
-        blank=True,
+        User, on_delete=models.CASCADE, related_name="organized_events",
     )
 
     def __str__(self):
-        return f"{self.name}, Rs. {self.ticketprice}"
+        return f"{self.name}"
+
+class TimeSlot(models.Model):
+    event = models.ForeignKey(
+        Event, on_delete=models.CASCADE, related_name='slots'
+    )
+    start_at = models.DateTimeField()
+
+    ticketprice = models.PositiveIntegerField()
+
+    capacity = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ['start_at']
+
+        constraint = [
+            models.UniqueConstraint(
+                fields=['event', 'start_at'],
+                name = "unique_slot_per_event",
+            )
+        ]
+
+    @property
+    def seat_left(self):
+        return self.capacity - self.bookings.count()
+
+    def __str__(self):
+        return f"{self.event.name}, {timezone.localtime(self.start_at)}"
+
 
 class Booking(models.Model):
     user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="bookings",
+        User, on_delete=models.CASCADE, related_name="bookings",
     )
-    event = models.ForeignKey(
-        Event,
-        on_delete=models.CASCADE,
-        related_name="bookings",
+    slot = models.ForeignKey(
+        TimeSlot, on_delete=models.PROTECT, related_name="bookings",
     )
     booked_at = models.DateTimeField(
         auto_now_add=True,
     )
+    price_paid = models.PositiveIntegerField()
 
     def __str__(self):
-        return f"{self.user.first_name} booked {self.event.name}"
+        return f"{self.user.first_name} booked {self.slot} for {self.slot.event}"
+        
 
 class Transaction(models.Model):
     user = models.ForeignKey(
