@@ -34,19 +34,7 @@ class EventCreateForm(forms.ModelForm):
             "category",
             "description",
             "venue",
-            "datetime",
-            "ticketprice",
-            "available_slots"
         ]
-
-        labels = {
-            'datetime': 'Date and time',
-            'ticketprice': 'Ticket price (in Rs.)',
-        }
-
-        widgets = {
-            "datetime": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-        }
 
 
 class SlotCountForm(forms.Form):

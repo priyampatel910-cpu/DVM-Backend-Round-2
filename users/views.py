@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
+from django.forms import inlineformset_factory
 from .forms import *
 from booking.models import *
 from .models import User
@@ -18,11 +19,11 @@ def login_view(request):
             return redirect('users:home')
 
         else:
-            return render(request, 'login.html', {
+            return render(request, 'users/login.html', {
                 'message' : 'Invalid credential(s)'
             })
 
-    return render(request, 'login.html')
+    return render(request, 'users/login.html')
 
 def signup_view(request):
     if request.method == "POST":
@@ -34,7 +35,7 @@ def signup_view(request):
 
         else:
             form = CustomUserCreationForm()
-            return render(request, 'signup.html', {
+            return render(request, 'users/signup.html', {
                 'error_msg' : 'Invalid Details! Try again.',
                 'form' : form,
             })
@@ -42,7 +43,7 @@ def signup_view(request):
     else:
         form = CustomUserCreationForm()
 
-    return render(request, 'signup.html', {
+    return render(request, 'users/signup.html', {
         'form' : form,
     })
 
@@ -53,16 +54,16 @@ def home(request):
                 'name',
                 'ticketprice'
             )
-            return render(request, 'organizer_homepage.html', {
+            return render(request, 'organizers/homepage.html', {
                 'events' : organizer_events,
             })
 
         else:
-            return render(request, 'user_homepage.html', {
+            return render(request, 'users/user_homepage.html', {
 
         })
     else:
-        return render(request, 'homepage.html')
+        return render(request, 'users/homepage.html')
 
 def homeredirect(request):
     return redirect('users:home')
@@ -81,7 +82,7 @@ def addmoney(request):
         added_balance = (int)(request.POST['added_balance'])
 
         if added_balance<=0:
-                return render(request, 'addmoney.html',{
+                return render(request, 'users/addmoney.html',{
                     'error_msg' : 'Error: You must add a valid balance to proceed'
                 })
 
@@ -94,11 +95,11 @@ def addmoney(request):
                 change=added_balance
             )
 
-        return render(request, 'addmoney_successpage.html', {
+        return render(request, 'users/addmoney_successpage.html', {
             'added_balance' : added_balance
         })
 
-    return render(request, 'addmoney.html')
+    return render(request, 'users/addmoney.html')
 
 
 def mybookings(request):
@@ -110,47 +111,79 @@ def mybookings(request):
         'description',
         'change'
     )
-    bookings = Booking.objects.filter(user=request.user).select_related('event').only(
+    bookings = Booking.objects.filter(user=request.user).select_related('slot').only(
         'id',
         'booked_at',
-        'event__category',
+        'slot__event__category',
         'event__name',
         'event__datetime',
         'event__venue',
         'event__ticketprice',
     )
 
-    return render(request, 'viewbookings.html', {
+    return render(request, 'users/viewbookings.html', {
         'transactions' : transactions,
         'bookings' : bookings,
     })
 
-def organizer_addevent(request):
-    if not request.user.is_authenticated or not request.user.is_organizer:
+def organizer_get_slotcount(request):
+    if not request.user.is_organizer:
         return redirect('users:home')
 
     if request.method == "POST":
-        form = EventCreateForm(request.POST)
-                
-        if form.is_valid():
-            event = form.save(commit = False)
-            event.organizer = request.user
-            form.save()
-            return redirect('users:home')
-                
-        else:
-            form = EventCreateForm()
-            return render(request, 'organizer_addevent.html', {
-                'form' : form,
-                'error_msg' : 'Invalid details. Try again',
+        count_form = SlotCountForm(request.POST)
+
+        if not count_form.is_valid():
+            return render(request, 'organizers/slotcount.html', {
+                'error_msg': 'Enter a valid slot count',
             })
+        
+        count = int(count_form.cleaned_data['slots'])
 
+        return redirect('users:addevent', slotcount=count)
+
+def organizer_addevent(request, slotcount):
+    if not request.user.is_authenticated or not request.user.is_organizer:
+        return redirect('users:home')
+
+    SlotFormSet = inlineformset_factory(
+        Event, TimeSlot,
+        fields = ['starts_at', 'ticketprice', 'capacity'],
+        min_num=1, validate_min=True,
+        extra = slotcount - 1,
+        widgets = {
+            'starts_at': forms.DateTimeInput(
+                attrs = {
+                    'type': 'datetime-local'
+                },
+                format = '%Y-%m-%dT%H:%M'
+            )
+        }
+    )
+
+    form = EventCreateForm(request.POST or None, instance=Event(organizer=request.user))
+
+    slot_formset = SlotFormSet(request.POST or None)
+
+    if request.method == "POST" and form.is_valid() and slot_formset.is_valid():
+                
+        event = form.save()
+        formset.instance = event
+        formset.save()
+        
+        return redirect('users:home')
+                
     else:
-        form = EventCreateForm()
-
-        return render(request, 'organizer_addevent.html',{
+        return render(request, 'organizers/addevent.html', {
             'form' : form,
+            'formset': slot_formset,
+            'error_msg' : 'Invalid details. Try again',
         })
+
+    return render(request, 'organizers/addevent.html',{
+        'form' : form,
+        'formset': slot_formset,
+    })
 
 def organizer_eventdetails(request, event_id):
     if not request.user.is_authenticated or not request.user.is_organizer:
@@ -158,16 +191,15 @@ def organizer_eventdetails(request, event_id):
 
     event = get_object_or_404(Event, id=event_id, organizer = request.user)
 
-    attendees = event.audience.all()
+    slots = event.slots.all()
 
-    for attendee in attendees:
-        booking = attendee.bookings.filter(event=event).first()
-        attendee.current_booking_at = booking.booked_at if booking else None
+    revenue = 0
 
-    revenue = event.booked_slots * event.ticketprice
+    for slot in slots:
+        revenue = revenue + slot.revenue
 
-    return render(request, 'organizer_eventdetails.html', {
+    return render(request, 'organizers/eventdetails.html', {
         'event' : event,
         'revenue' : revenue,
-        'attendees' : attendees,
+        'slots': slots,
     })

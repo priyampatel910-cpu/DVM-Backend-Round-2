@@ -13,8 +13,6 @@ class Event(models.Model):
 
     venue = models.CharField()
 
-    datetime = models.DateTimeField(help_text="Please use the following format: YYYY-MM-DD HH:MM:SS",)
-
     organizer = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="organized_events",
     )
@@ -32,10 +30,12 @@ class TimeSlot(models.Model):
 
     capacity = models.PositiveIntegerField()
 
+    slot_revenue = models.PositiveIntegerField(default = 0)
+
     class Meta:
         ordering = ['start_at']
 
-        constraint = [
+        constraints = [
             models.UniqueConstraint(
                 fields=['event', 'start_at'],
                 name = "unique_slot_per_event",
@@ -64,7 +64,7 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.user.first_name} booked {self.slot} for {self.slot.event}"
-        
+
 
 class Transaction(models.Model):
     user = models.ForeignKey(

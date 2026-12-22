@@ -1,5 +1,5 @@
 from django.db import transaction
-from .models import Booking, TimeSlot, Transaction
+from booking.models import Booking, TimeSlot, Transaction
 
 @transaction.atomic
 
@@ -11,4 +11,6 @@ def book_slot(user, slot_id):
 
     User.objects.filter(pk=user.pk, balance__gte=slot.ticketprice).update(balance=F("balance") - slot.ticketprice)
 
-    return Booking.objects.create(user = user, slot =slot, price_paid = slot.ticketprice)
+    slot.update(revenue = F("revenue") + slot.ticketprice)
+
+    Booking.objects.create(user = user, slot =slot, price_paid = slot.ticketprice)

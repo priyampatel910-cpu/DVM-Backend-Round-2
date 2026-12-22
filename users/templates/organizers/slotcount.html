@@ -1,0 +1,36 @@
+{% extends "organizers/base.html" %}
+
+{% block title %}Create event{% endblock %}
+
+{% block extra_head %}
+  <style>
+    .form-wrap { max-width: 520px; margin-inline: auto; }
+    .step { margin: 0 0 .5rem; color: var(--primary); font-size: .9rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .form-wrap > p.muted { margin-bottom: 1.5rem; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--line); }
+    .btn-outline:hover { background: var(--soft); color: var(--text); }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="form-wrap">
+    <p class="step">Step 1 of 2</p>
+    <h1>Create event</h1>
+    <p class="muted">
+      First, tell us how many slots your event has. A slot is one date and time that people can book.
+      A normal event has just 1 slot.
+    </p>
+
+    <form method="post" class="panel form" action="{% url 'users:addevent' %}">
+      {% csrf_token %}
+      {{ count_form.as_p }}
+
+      <div class="form-actions">
+        <button class="btn" type="submit">Continue</button>
+        {# Change this address to match your organizer dashboard #}
+        <a class="btn btn-outline" href="{% url 'users:home' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}
