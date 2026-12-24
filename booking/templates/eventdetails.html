@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }}{% endblock %}
+
+{% block extra_head %}
+  <style>
+    /* Styles used only on this page */
+    .back { display: inline-block; margin-bottom: 1.5rem; color: var(--muted); text-decoration: none; font-weight: 500; }
+    .back:hover { color: var(--text); }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 2.5rem; align-items: start; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Poster on the left, title and key details on the right */
+    .intro { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 1.75rem; align-items: start; }
+    @media (max-width: 560px) { .intro { grid-template-columns: 1fr; } .intro .poster { max-width: 240px; } }
+    .details { display: grid; grid-template-columns: 6rem 1fr; gap: .6rem 1rem; margin: 1.25rem 0 0; }
+    .details dt { color: var(--muted); }
+    .details dd { margin: 0; font-weight: 500; }
+    .about { margin-top: 2.5rem; }
+    .description { color: var(--muted); }
+
+    /* Slot picker (right side) */
+    .picker { position: sticky; top: 1.5rem; }
+    .picker h3 { margin-bottom: .75rem; }
+    .slot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+    .slot-date { font-weight: 600; }
+    .slot-time { color: var(--muted); font-size: .92rem; }
+    .slot-note { color: var(--muted); font-size: .9rem; font-weight: 500; white-space: nowrap; }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <a class="back" href="{% url 'booking:eventlist' %}">← Back to events</a>
+
+  <div class="layout">
+    <section>
+      <div class="intro">
+        {# IMAGE: the portrait poster the organizer uploaded for this event #}
+        <div class="poster">
+          {% if event.image %}
+            <img src="{{ event.image.url }}" alt="{{ event.name }}">
+          {% endif %}
+        </div>
+
+        <div>
+          <span class="badge">{{ event.category }}</span>{% if slots|length > 1 %}<span class="tag">{{ slots|length }} slots</span>{% endif %}
+          <h1>{{ event.name }}</h1>
+
+          <dl class="details">
+            <dt>Venue</dt>
+            <dd>{{ event.venue }}</dd>
+
+            <dt>Organizer</dt>
+            <dd>{{ event.organizer }}</dd>
+
+            <dt>Ticket price</dt>
+            {# Add your currency symbol before the number, e.g. $ or ₹ #}
+            <dd>₹ {{ event.ticketprice }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="about">
+        <h2>About this event</h2>
+        <p class="description">{{ event.description|linebreaksbr }}</p>
+      </div>
+    </section>
+
+    <aside class="panel picker">
+      <h3>{% if slots|length > 1 %}Choose a slot{% else %}Date and time{% endif %}</h3>
+
+      {% if user_booking %}
+        <div class="alert alert-warning">
+          You already have a ticket for this event.
+          <a href="{% url 'users:mybookings' %}">View my bookings</a>
+        </div>
+      {% endif %}
+
+      {% for slot in slots %}
+        <div class="slot-row">
+          <div>
+            <div class="slot-date">{{ slot.start_at|date:"D, j M Y" }}</div>
+            <div class="slot-time">{{ slot.start_at|time:"g:i A" }}</div>
+          </div>
+
+          {% if user_booking.slot_id == slot.id %}
+            <span class="slot-note">Your slot</span>
+          {% elif user_booking %}
+          {% elif slot.seat_left <= 0 %}
+            <span class="slot-note">Sold out</span>
+          {% else %}
+            <a class="btn btn-sm" href="{% url 'booking:events_books' event_id=event.id slot_id=slot.id %}">Book</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted" style="margin: 0;">There are no upcoming slots for this event.</p>
+      {% endfor %}
+    </aside>
+
+  </div>
+{% endblock %}

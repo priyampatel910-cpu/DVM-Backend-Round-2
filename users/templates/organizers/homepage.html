@@ -28,7 +28,7 @@
       <h1> {{ request.user.first_name }} </h1>
       <p class="muted">Select an event to see its sales and attendees.</p>
     </div>
-    <a class="btn" href="{% url 'users:addevent' %}">Create event</a>
+    <a class="btn" href="{% url 'users:slotcount' %}">Create event</a>
   </div>
 
   {% if events %}
@@ -36,8 +36,8 @@
       {% for event in events %}
         <a class="org-card" href="{% url 'users:eventdetails' event.id %}">
           <h3>{{ event.name }}</h3>
-          <span class="org-label">Ticket price</span>
-          <span class="price">Rs. {{ event.ticketprice }}</span>
+          <span class="org-label">Event category</span>
+          <span class="price">{{ event.category }}</span>
           <span class="org-link">View details →</span>
         </a>
       {% endfor %}
@@ -45,7 +45,7 @@
   {% else %}
     <div class="panel">
       <p class="muted" style="margin-bottom: 1rem;">You haven't created any events yet.</p>
-      <a class="btn" href="{% url 'users:addevent' %}">Create your first event</a>
+      <a class="btn" href="{% url 'users:slotcount' %}">Create your first event</a>
     </div>
   {% endif %}
 

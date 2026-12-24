@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Book {{ event.title }}{% endblock %}
+{% block title %}Confirm booking – {{ event.name }}{% endblock %}
 
 {% block extra_head %}
   <style>
@@ -8,31 +8,29 @@
     .back { display: inline-block; margin-bottom: 1.5rem; color: var(--muted); text-decoration: none; font-weight: 500; }
     .back:hover { color: var(--text); }
 
-    .booking { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 2.5rem; align-items: start; }
+    .booking { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 2.5rem; align-items: start; }
     @media (max-width: 800px) { .booking { grid-template-columns: 1fr; } }
+    .stack > * + * { margin-top: 1.5rem; }
+    .stack h3 { margin-bottom: .75rem; }
 
-    /* Event image (shows an empty soft box if the event has no image) */
-    .event-image { aspect-ratio: 16 / 9; margin-bottom: 1.5rem; background: var(--soft); border-radius: 14px; overflow: hidden; }
-    .event-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    /* Event summary */
+    .event-summary { display: flex; gap: 1.25rem; align-items: center; }
+    .thumb { flex: none; width: 88px; border-radius: 10px; }
+    .event-summary h2 { margin: .25rem 0 .15rem; }
+    .event-summary p { margin: 0; color: var(--muted); }
 
-    /* Event details list */
-    .details { display: grid; grid-template-columns: 6.5rem 1fr; gap: .6rem 1rem; margin: 1.5rem 0; padding: 1.25rem 0;
-               border-block: 1px solid var(--line); }
-    .details dt { color: var(--muted); }
-    .details dd { margin: 0; font-weight: 500; }
-    .description { color: var(--muted); }
-
-    /* Booking summary (right side) */
-    .summary { position: sticky; top: 1.5rem; }
-    .summary .ticket-body { padding: 1.5rem; }
-    .rows { margin: 1rem 0 0; }
+    /* Rows of label and value */
+    .rows { margin: 0; }
     .row { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: 0; }
     .row dt { color: var(--muted); }
     .row dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-    .row.wallet { border-bottom: 0; }
-    .row.wallet dd { font: 700 1.2rem var(--font-head); }
+
+    /* Payment ticket (right side) */
+    .pay { position: sticky; top: 1.5rem; }
+    .pay .ticket-body { padding: 1.5rem; }
     .note { margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
-    .summary .ticket-stub { padding: 1.25rem 1.5rem; }
+    .pay .ticket-stub { padding: 1.25rem 1.5rem; }
     .total-label { display: block; color: var(--muted); font-size: .85rem; }
     .btn[disabled] { opacity: .45; cursor: not-allowed; }
     .btn[disabled]:hover { background: var(--primary); }
@@ -40,83 +38,93 @@
 {% endblock %}
 
 {% block content %}
-  <a class="back" href="{% url 'booking:events_index' %}">← Back to events</a>
+  <a class="back" href="{% url 'booking:eventdetails' event_id=event.id %}">← Change slot</a>
+  <h1>Confirm your booking</h1>
 
-  <div class="booking">
+  <div class="booking" style="margin-top: 2rem;">
 
-    {# ===== Left side: all the event details ===== #}
-    <section class="ticket-body">
-      <span class="badge">{{ event.category }}</span>
-      <h1>{{ event.name }}</h1>
+    <div class="stack">
 
-      <dl class="details">
-        <dt>Date</dt>
-        <dd>{{ event.datetime }}</dd>
+      <section class="panel event-summary">
+        {# IMAGE: small version of the portrait event poster #}
+        <div class="poster thumb">
+          {% if event.image %}
+            <img src="{{ event.image.url }}" alt="{{ event.name }}">
+          {% endif %}
+        </div>
+        <div>
+          <span class="badge">{{ event.category }}</span>
+          <h2>{{ event.title }}</h2>
+          <p>Organized by {{ event.organizer }}</p>
+        </div>
+      </section>
 
-        <dt>Venue</dt>
-        <dd>{{ event.venue }}</dd>
+      <section class="panel">
+        <h3>Slot details</h3>
+        <dl class="rows">
+          <div class="row"><dt>Date</dt><dd>{{ slot.start_at|date:"l, j F Y" }}</dd></div>
+          <div class="row"><dt>Time</dt><dd>{{ slot.start_at|time:"g:i A" }}/dd></div>
+          <div class="row"><dt>Venue</dt><dd>{{ event.venue }}</dd></div>
+          {% if slot.seats_left is not None %}
+            <div class="row"><dt>Seats left</dt><dd>{{ slot.seats_left }}</dd></div>
+          {% endif %}
+        </dl>
+      </section>
 
-        <dt>Organizer</dt>
-        <dd>{{ event.organizer.first_name }}</dd>
+      <section class="panel">
+        <h3>Booked by</h3>
+        <dl class="rows">
+          <div class="row"><dt>Name</dt><dd>{{ user.get_full_name|default:user.username }}</dd></div>
+          <div class="row"><dt>Username</dt><dd>{{ user.username }}</dd></div>
+          {% if user.email %}
+            <div class="row"><dt>Email</dt><dd>{{ user.email }}</dd></div>
+          {% endif %}
+        </dl>
+      </section>
 
-        <dt>Ticket price</dt>
-        <dd>₹ {{ event.ticketprice }}</dd>
-      </dl>
+    </div>
 
-      <h2>About this event</h2>
-      <p class="description">{{ event.description|linebreaksbr }}</p>
-    </section>
-
-    <aside class="summary">
+    <aside class="pay">
       <form method="post" class="ticket">
         {% csrf_token %}
 
         <div class="ticket-body">
-          <h3>Your booking</h3>
+          <h3>Payment summary</h3>
 
           <dl class="rows">
-            <div class="row">
-              <dt>Name</dt>
-              <dd>{{ user.get_full_name|default:user.username }}</dd>
-            </div>
-            <div class="row">
-              <dt>Username</dt>
-              <dd>{{ user.username }}</dd>
-            </div>
-            {% if user.email %}
-              <div class="row">
-                <dt>Email</dt>
-                <dd>{{ user.email }}</dd>
-              </div>
+            <div class="row"><dt>Ticket price</dt><dd>₹ {{ event.ticketprice }}</dd></div>
+            <div class="row"><dt>Wallet balance</dt><dd>{{ user.balance }}</dd></div>
+            {% if not already_booked and not slot.is_full and user.balance >= event.price %}
+              <div class="row"><dt>Balance after booking</dt><dd>{{ balance_after }}</dd></div>
             {% endif %}
-            <div class="row wallet">
-              <dt>Wallet balance</dt>
-              <dd>Rs. {{ user.balance }}</dd>
-            </div>
           </dl>
 
-          {% if is_already_booked %}
+          {% if already_booked %}
             <div class="alert alert-warning" style="margin: 1rem 0 0;">
               You already have a ticket for this event.
-              <a href="{% url 'users:mybookings' %}">View my bookings</a>
+              <a href="{% url 'users:mybookings' }">View my bookings</a>
             </div>
-          {% elif user.balance < event.ticketprice %}
+          {% elif error_message %}
+            <div class="alert alert-error" style="margin: 1rem 0 0;">
+              This slot is sold out. <a href="{% url 'booking:eventdetails' event_id=event.id %}">Choose another slot</a>
+            </div>
+          {% elif insufficient_ballance %}
             <div class="alert alert-error" style="margin: 1rem 0 0;">
               Your wallet balance is too low for this ticket.
-              {# Change /wallet/ to the page where users add money #}
+              {# Change /wallet/add/ to the page where users add money #}
               <a href="{% url 'users:addmoney' %}">Add money</a>
             </div>
           {% else %}
-            <p class="note">One ticket per account. The price will be taken from your wallet when you confirm.</p>
+            <p class="note">One ticket per account for each event. The price will be taken from your wallet when you confirm.</p>
           {% endif %}
         </div>
 
         <div class="ticket-stub">
           <div>
             <span class="total-label">Total</span>
-            <span class="price">{{ event.price }}</span>
+            <span class="price">{{ event.ticketprice }}</span>
           </div>
-          <button class="btn" type="submit" {% if is_already_booked or wallet.balance < event.ticketprice %}disabled{% endif %}>
+          <button class="btn" type="submit" {% if already_booked or slot.seats_left <= 0 or user.balance < event.ticketprice %}disabled{% endif %}>
             Confirm booking
           </button>
         </div>

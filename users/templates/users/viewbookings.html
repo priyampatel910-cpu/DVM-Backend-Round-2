@@ -29,39 +29,70 @@
 {% endblock %}
 
 {% block content %}
-<section class="block">
+  <section class="block">
     <h2>My bookings</h2>
 
-    {% if bookings %}
-      <div class="grid">
-        {% for booking in bookings %}
-          <article class="event-card">
+    {% if upcoming_bookings %}
+      <div class="grid grid-posters">
+        {% for booking in upcoming_bookings %}
+          {% with slot=booking.slot event=booking.slot.event %}
+            <article class="event-card">
 
-            <div class="event-card-body">
-              <span class="badge">{{ booking.event.category }}</span>
-              <h3>{{ booking.event.name }}</h3>
-              <ul class="event-info">
-                <li>On {{ booking.event.datetime }}</li>
-                <li>{{ booking.event.venue }}</li>
-                <li>Booked on {{ booking.booked_at }}</li>
-              </ul>
-            </div>
+              <div class="event-card-image">
+                {% if event.image %}
+                  <img src="{{ event.image.url }}" alt="{{ event.name }}">
+                {% endif %}
+              </div>
 
-            <div class="event-card-footer">
-              <span class="price">Rs. {{ booking.event.ticketprice }}</span>
-              <a class="btn" href="{% url 'booking:events_book' booking.event.id %}">View event</a>
-            </div>
+              <div class="event-card-body">
+                <span class="badge">{{ event.category }}</span>
+                <h3>{{ event.name }}</h3>
+                <ul class="event-info">
+                  <li>{{ slot.start_at|date:"F j, Y" }}</li>
+                  <li>{{ slot.start_at|time:"g:i A" }}</li>
+                  <li>{{ event.venue }}</li>
+                  <li>Booked on {{ booking.created_at|date:"j M Y" }}</li>
+                </ul>
+              </div>
 
-          </article>
+              <div class="event-card-footer">
+                <span class="price">{{ slot.ticketprice }}</span>
+                <a href="{% url 'booking:eventdetails' event_id = event.id %}">View event</a>
+              </div>
+
+            </article>
+          {% endwith %}
         {% endfor %}
       </div>
     {% else %}
       <div class="panel">
-        <p class="muted" style="margin-bottom: 1rem;">You haven't booked any events yet.</p>
+        <p class="muted" style="margin-bottom: 1rem;">You have no upcoming bookings.</p>
         <a class="btn" href="{% url 'booking:events_index' %}">Browse events</a>
       </div>
     {% endif %}
+
+    {% if past_bookings %}
+      <h3 class="sub-heading">Past bookings</h3>
+      <div class="panel flush">
+        <table class="table">
+          <thead>
+            <tr><th>Event</th><th>Date</th><th>Time</th><th style="text-align: right;">Price</th></tr>
+          </thead>
+          <tbody>
+            {% for booking in past_bookings %}
+              <tr>
+                <td>{{ booking.slot.event.name }}</td>
+                <td class="nowrap">{{ booking.slot.start_at|date:"j M Y" }}</td>
+                <td class="nowrap">{{ booking.slot.start_at|time:"g:i A" }}</td>
+                <td class="nowrap" style="text-align: right;">{{ booking.slot.event.ticketprice }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
   </section>
+
 
   <section class="block">
     <h2>Transaction history</h2>
@@ -79,13 +110,13 @@
           <tbody>
             {% for transaction in transactions %}
               <tr>
-                <td class="nowrap">{{ transaction.transaction_at|date:"j M Y, g:i A" }}</td>
+                <td class="nowrap">{{ transaction.created_at|date:"j M Y, g:i A" }}</td>
                 <td>{{ transaction.description }}</td>
                 <td class="nowrap" style="text-align: right;">
                   {% if transaction.transaction_type == "credit" %}
-                    <span class="credit">+ {{ transaction.change }}</span>
-                  {% elif transaction.transaction_type == "debit" %}
-                    <span class="debit">{{ transaction.change }}</span>
+                    <span class="credit"> {{ transaction.change }}</span>
+                  {% else %}
+                    <span class="debit"> {{ transaction.change }}</span>
                   {% endif %}
                 </td>
               </tr>

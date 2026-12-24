@@ -11,7 +11,8 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
     path('addmoney/', views.addmoney, name='addmoney'),
     path('mybookings/', views.mybookings, name='mybookings'),
-    path('addevent/slotcount=<int:slotcount>', views.organizer_addevent, name='addevent'),
+    path('addevent/slotcount=<int:slotcount>/', views.organizer_addevent, name='addevent'),
     path('addevent/', views.organizer_get_slotcount, name='slotcount'),
-    path('eventdetails/<int:event_id>', views.organizer_eventdetails, name='eventdetails')
+    path('eventdetails/<int:event_id>', views.organizer_eventdetails, name='eventdetails'),
+    path('eventdetails/<int:event_id>/slotdetails/<int:slot_id>', views.organizer_slotdetails, name='slotdetails'),
 ]

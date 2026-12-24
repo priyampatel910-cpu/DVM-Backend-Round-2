@@ -22,7 +22,7 @@
       A normal event has just 1 slot.
     </p>
 
-    <form method="post" class="panel form" action="{% url 'users:addevent' %}">
+    <form method="post" class="panel form" action="{% url 'users:slotcount' %}">
       {% csrf_token %}
       {{ count_form.as_p }}
 

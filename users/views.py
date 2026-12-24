@@ -30,11 +30,10 @@ def signup_view(request):
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)
+            login(request, user, backend = 'django.contrib.auth.backends.ModelBackend')
             return redirect('users:home')
 
         else:
-            form = CustomUserCreationForm()
             return render(request, 'users/signup.html', {
                 'error_msg' : 'Invalid Details! Try again.',
                 'form' : form,
@@ -52,7 +51,7 @@ def home(request):
         if request.user.is_organizer:
             organizer_events = request.user.organized_events.only(
                 'name',
-                'ticketprice'
+                'category'
             )
             return render(request, 'organizers/homepage.html', {
                 'events' : organizer_events,
@@ -82,9 +81,9 @@ def addmoney(request):
         added_balance = (int)(request.POST['added_balance'])
 
         if added_balance<=0:
-                return render(request, 'users/addmoney.html',{
-                    'error_msg' : 'Error: You must add a valid balance to proceed'
-                })
+            return render(request, 'users/addmoney.html',{
+                'error_msg' : 'Error: You must add a valid balance to proceed'
+            })
 
         with transaction.atomic():
             User.objects.filter(pk=request.user.pk).update(balance = F('balance') + added_balance)    
@@ -111,19 +110,19 @@ def mybookings(request):
         'description',
         'change'
     )
-    bookings = Booking.objects.filter(user=request.user).select_related('slot').only(
-        'id',
-        'booked_at',
-        'slot__event__category',
-        'event__name',
-        'event__datetime',
-        'event__venue',
-        'event__ticketprice',
-    )
+    bookings = Booking.objects.filter(user=request.user).select_related('slot')
+
+    upcoming_bookings = bookings.filter(
+        slot__start_at__gte=timezone.now()
+    ).order_by('slot__start_at')
+
+    past_bookings = bookings.filter(
+        slot__start_at__lte=timezone.now()
+    ).order_by('slot__start_at')
 
     return render(request, 'users/viewbookings.html', {
         'transactions' : transactions,
-        'bookings' : bookings,
+        'upcoming_bookings' : upcoming_bookings,
     })
 
 def organizer_get_slotcount(request):
@@ -142,17 +141,22 @@ def organizer_get_slotcount(request):
 
         return redirect('users:addevent', slotcount=count)
 
+    count_form = SlotCountForm()
+    return render(request, 'organizers/slotcount.html', {
+        'count_form': count_form,
+    })
+
 def organizer_addevent(request, slotcount):
     if not request.user.is_authenticated or not request.user.is_organizer:
         return redirect('users:home')
 
     SlotFormSet = inlineformset_factory(
         Event, TimeSlot,
-        fields = ['starts_at', 'ticketprice', 'capacity'],
+        fields = ['start_at', 'ticketprice', 'capacity'],
         min_num=1, validate_min=True,
         extra = slotcount - 1,
         widgets = {
-            'starts_at': forms.DateTimeInput(
+            'start_at': forms.DateTimeInput(
                 attrs = {
                     'type': 'datetime-local'
                 },
@@ -168,8 +172,8 @@ def organizer_addevent(request, slotcount):
     if request.method == "POST" and form.is_valid() and slot_formset.is_valid():
                 
         event = form.save()
-        formset.instance = event
-        formset.save()
+        slot_formset.instance = event
+        slot_formset.save()
         
         return redirect('users:home')
                 
@@ -194,12 +198,31 @@ def organizer_eventdetails(request, event_id):
     slots = event.slots.all()
 
     revenue = 0
+    sold_tickets = 0
 
     for slot in slots:
-        revenue = revenue + slot.revenue
+        sold_tickets += slot.bookings.count()
+        revenue = revenue + slot.slot_revenue
 
     return render(request, 'organizers/eventdetails.html', {
         'event' : event,
         'revenue' : revenue,
         'slots': slots,
+        'sold_tickets': sold_tickets,
+    })
+
+def organizer_slotdetails(request, event_id, slot_id):
+    if not request.user.is_organizer:
+        return redirect('users:home')
+
+    if not Event.objects.filter(pk = event_id, organizer=request.user).exists():
+        return redirect('users:home')
+
+    event = Event.objects.filter(pk = event_id, organizer=request.user).first()
+
+    slot = TimeSlot.objects.filter(pk = slot_id).first()
+
+    return render(request, 'organizers/slotdetails.html', {
+        'slot': slot,
+        'event': event,
     })

@@ -1,130 +1,109 @@
-{% extends "organizers/base.html" %}
+{% extends "base.html" %}
 
-{% block title %}{{ event.title }}{% endblock %}
+{% block title %}{{ event.name }} – {{ slot.date|date:"j M Y" }}{% endblock %}
 
 {% block extra_head %}
   <style>
     /* Styles used only on this page */
     .back { display: inline-block; margin-bottom: 1.5rem; color: var(--muted); text-decoration: none; font-weight: 500; }
     .back:hover { color: var(--text); }
+    .when { margin: 0; color: var(--muted); font-size: 1.15rem; }
 
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 1.5rem 0 0; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0 0; }
     .stat-label { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
     .stat-value { margin: 0; font: 700 2.2rem/1.1 var(--font-head); letter-spacing: -0.02em; }
+    .of { color: var(--muted); font-size: 1.1rem; font-weight: 500; }
 
     .block { margin-top: 3.5rem; }
-    .block > h2 { margin-bottom: .25rem; }
-    .block > p.muted { margin-bottom: 1.25rem; }
-
-    /* One clickable box per slot */
-    .slot-card { display: flex; flex-direction: column; gap: .2rem; padding: 1.4rem 1.5rem; background: var(--surface);
-                 border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none;
-                 transition: border-color .15s, box-shadow .15s; }
-    .slot-card:hover { border-color: var(--primary); box-shadow: 0 6px 18px rgba(18, 22, 31, .07); color: var(--text); }
-    .slot-name { margin: 0 0 .35rem; color: var(--muted); font-size: .85rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-    .slot-date { margin: 0; font: 700 1.15rem var(--font-head); }
-    .slot-time { margin: 0; color: var(--muted); }
-    .slot-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-    .figure-label { display: block; color: var(--muted); font-size: .85rem; }
-    .figure-value { font: 700 1.5rem var(--font-head); }
-    .of { color: var(--muted); font-size: 1rem; font-weight: 500; }
-    .slot-link { margin-top: 1rem; color: var(--primary); font-weight: 600; font-size: .95rem; }
-
-    /* Event details */
-    .event-image { aspect-ratio: 16 / 9; margin-bottom: 1.5rem; background: var(--soft); border-radius: 12px; overflow: hidden; }
-    .event-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .details { display: grid; grid-template-columns: 7rem 1fr; gap: .6rem 1rem; margin: 0 0 1.5rem; }
+    .block > h2 { margin-bottom: 1.25rem; }
+    .details { display: grid; grid-template-columns: 8rem 1fr; gap: .6rem 1rem; margin: 0; }
     .details dt { color: var(--muted); }
     .details dd { margin: 0; font-weight: 500; }
-    .description { margin: 0; color: var(--muted); }
+
+    .panel.flush { padding: 0; overflow-x: auto; }
+    .table tr:last-child td { border-bottom: 0; }
+    .nowrap { white-space: nowrap; }
   </style>
 {% endblock %}
 
 {% block content %}
-  <a class="back" href="/organizer/">← Back to dashboard</a>
+  {# Change this address to match your organizer event details page #}
+  <a class="back" href="{% url 'users:eventdetails' event_id=event.id %}">← Back to {{ event.name }}</a>
 
   <span class="badge">{{ event.category }}</span>
-  <h1>{{ event.title }}</h1>
+  <h1>{{ event.name }}</h1>
+  <p class="when">
+    {{ slot.date|date:"l, j F Y" }} · {{ slot.start_at|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}
+  </p>
 
-  {# ===== Totals across all slots ===== #}
+  {# ===== This slot's numbers ===== #}
   <div class="stats">
     <div class="panel">
-      <p class="stat-label">Total revenue</p>
-      {# Add your currency symbol before the number, e.g. $ or ₹ #}
-      <p class="stat-value">{{ total_revenue }}</p>
+      <p class="stat-label">Earned</p>
+      {# Add your currency symbol before the number, e.g. $ or  #}
+      <p class="stat-value">₹ {{ slot.slot_revenue }}</p>
     </div>
     <div class="panel">
-      <p class="stat-label">Tickets sold</p>
-      <p class="stat-value">{{ tickets_sold }}</p>
-    </div>
-    <div class="panel">
-      <p class="stat-label">Slots</p>
-      <p class="stat-value">{{ slots|length }}</p>
+      <p class="stat-label">Tickets booked</p>
+      <p class="stat-value">{{ slot.bookings|length }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</p>
     </div>
     <div class="panel">
       <p class="stat-label">Ticket price</p>
-      <p class="stat-value">{{ event.price }}</p>
+      <p class="stat-value">₹ {{ slot.ticketprice }}</p>
     </div>
   </div>
 
-  {# ===== One box per slot ===== #}
+  {# ===== Slot details ===== #}
   <section class="block">
-    <h2>Slots</h2>
-    <p class="muted">Select a slot to see its audience and details.</p>
-
-    <div class="grid">
-      {% for slot in slots %}
-        {# Change this address to match your slot details page #}
-        <a class="slot-card" href="/organizer/events/{{ event.id }}/slots/{{ slot.id }}/">
-          <p class="slot-name">Slot {{ forloop.counter }}</p>
-          <p class="slot-date">{{ slot.date|date:"D, j M Y" }}</p>
-          <p class="slot-time">{{ slot.start_time|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</p>
-
-          <div class="slot-figures">
-            <div>
-              <span class="figure-label">Earned</span>
-              <span class="figure-value">{{ slot.revenue }}</span>
-            </div>
-            <div>
-              <span class="figure-label">Booked</span>
-              <span class="figure-value">{{ slot.booked_count }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</span>
-            </div>
-          </div>
-
-          <span class="slot-link">View details →</span>
-        </a>
-      {% empty %}
-        <div class="panel">
-          <p class="muted" style="margin: 0;">This event has no slots yet.</p>
-        </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  {# ===== Event details ===== #}
-  <section class="block">
-    <h2 style="margin-bottom: 1.25rem;">Event details</h2>
+    <h2>Slot details</h2>
     <div class="panel">
-
-      {# IMAGE: the poster or photo uploaded for this event #}
-      <div class="event-image">
-        {% if event.image %}
-          <img src="{{ event.image.url }}" alt="{{ event.title }}">
-        {% endif %}
-      </div>
-
       <dl class="details">
+
+        <dt>Date & Time</dt>
+        <dd>{{ slot.start_at}} 
+
         <dt>Venue</dt>
         <dd>{{ event.venue }}</dd>
 
         <dt>Category</dt>
         <dd>{{ event.category }}</dd>
-
-        <dt>Ticket price</dt>
-        <dd>{{ event.price }}</dd>
       </dl>
-
-      <p class="description">{{ event.description|linebreaksbr }}</p>
     </div>
+  </section>
+
+  {# ===== Audience ===== #}
+  <section class="block">
+    <h2>Audience ({{ bookings|length }})</h2>
+
+    {% if bookings %}
+      <div class="panel flush">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Booked on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in bookings %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ booking.user.get_full_name|default:"-" }}</td>
+                <td>{{ booking.user.username }}</td>
+                <td>{{ booking.user.email|default:"-" }}</td>
+                <td class="nowrap">{{ booking.booked_at|date:"j M Y, g:i A" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="panel">
+        <p class="muted" style="margin: 0;">Nobody has booked this slot yet. The audience will appear here.</p>
+      </div>
+    {% endif %}
   </section>
 {% endblock %}

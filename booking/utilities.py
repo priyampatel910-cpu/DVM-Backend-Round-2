@@ -1,11 +1,16 @@
 from django.db import transaction
-from booking.models import Booking, TimeSlot, Transaction
+from .models import Booking, TimeSlot, Transaction
+from users.models import User
 
 @transaction.atomic
 
 def book_slot(user, slot_id):
+
+    if not TimeSlot.objects.filter(pk = slot_id).exists():
+        return None
     
     slot = TimeSlot.objects.select_for_update().get(pk = slot_id)
+
 
     Transaction.objects.create(user=user, description=slot.event.name, change = -slot.ticketprice)
 
@@ -13,4 +18,4 @@ def book_slot(user, slot_id):
 
     slot.update(revenue = F("revenue") + slot.ticketprice)
 
-    Booking.objects.create(user = user, slot =slot, price_paid = slot.ticketprice)
+    return Booking.objects.create(user = user, slot = slot, event = slot.event, price_paid = slot.ticketprice, )

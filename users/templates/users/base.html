@@ -76,17 +76,30 @@
     .badge { display: inline-block; margin-bottom: .6rem; padding: .15rem .6rem; border-radius: 999px;
              background: var(--soft); color: var(--primary); font-size: .8rem; font-weight: 600; }
 
+    /* ===== Poster: portrait event image, 367 x 607 (same shape as BookMyShow) ===== */
+    .poster { aspect-ratio: 367 / 607; background: var(--soft); border-radius: 12px; overflow: hidden; }
+    .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .grid-posters { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .grid-posters .event-card-body { padding: 1rem; }
+    .grid-posters .event-card-footer { padding: .8rem 1rem; }
+    .btn-sm { padding: .4rem .9rem; font-size: .9rem; }
+
     /* ===== Event card (used on the events list) ===== */
     .event-card { display: flex; flex-direction: column; overflow: hidden; background: var(--surface);
                   border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s, box-shadow .15s; }
     .event-card:hover { border-color: var(--primary); box-shadow: 0 6px 18px rgba(18, 22, 31, .07); }
-    .event-card-image { aspect-ratio: 16 / 10; background: var(--soft); }
+    .event-card-image { aspect-ratio: 367 / 607; background: var(--soft); }
     .event-card-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .event-card-body { flex: 1; padding: 1.1rem 1.25rem; }
     .event-card-body h3 { margin: 0 0 .6rem; }
     .event-info { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: .92rem; }
     .event-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
                          padding: .9rem 1.25rem; border-top: 1px solid var(--line); }
+
+    /* ===== Tag (outlined pill, e.g. "3 slots") ===== */
+    .tag { display: inline-block; margin-bottom: .6rem; padding: .1rem .55rem; border: 1px solid var(--primary);
+           border-radius: 999px; color: var(--primary); font-size: .8rem; font-weight: 600; }
+    .badge + .tag { margin-left: .35rem; }
 
     /* ===== Messages (e.g. "Booking confirmed!") ===== */
     .alert { margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 10px; font-weight: 500; background: var(--soft); color: var(--primary); }

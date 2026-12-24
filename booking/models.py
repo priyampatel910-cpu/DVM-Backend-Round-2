@@ -54,6 +54,9 @@ class Booking(models.Model):
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="bookings",
     )
+    event =  models.ForeignKey(
+        Event, on_delete=models.CASCADE, related_name="bookings", default=None,
+    )
     slot = models.ForeignKey(
         TimeSlot, on_delete=models.PROTECT, related_name="bookings",
     )
@@ -64,6 +67,14 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.user.first_name} booked {self.slot} for {self.slot.event}"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'event'],
+                name='one ticket per event',
+            )
+        ]
 
 
 class Transaction(models.Model):

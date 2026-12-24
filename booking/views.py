@@ -4,15 +4,13 @@ from django.db import transaction
 from django.db.models import F
 from users.models import User
 from django.utils import timezone
-from users.utilities import *
+from .utilities import *
 
 # Create your views here.
 
 def events_index(request):
-    if not request.user.is_authenticated:
-        return redirect('users:login')
 
-    events = Event.objects.filter(datetime__gt=timezone.now()).only(
+    events = Event.objects.filter(slots__start_at__gt=timezone.now()).distinct().only(
         'id',
         'category',
         'name',
@@ -21,6 +19,20 @@ def events_index(request):
 
     return render(request, 'eventlist.html', {
         'events' : events,
+    })
+
+def eventdetails_view(request, event_id):
+    event = Event.objects.filter(pk = event_id)
+
+    user_booking = event.bookings.filter(user = request.user)
+
+    slots = TimeSlot.objects.filter(event=event)
+
+    return render(request, 'users/eventdetails.html', {
+        'event': event,
+        'user_booking': user_booking,
+        'slots': slots,
+        
     })
 
 def events_book(request, slot_id):
@@ -43,25 +55,28 @@ def events_book(request, slot_id):
         
         if slot.seat_left <= 0:
             return render(request, 'events_book.html', {
-                'error_message' : "Tickets are sold out!",
+                'error_message' : True,
                 'event' : event,
             })
         
         if user.balance < slot.ticketprice:
             return render(request, 'events_book.html', {
-                'insufficient_funding' : "Your wallet balance is too low for this ticket.",
+                'insufficient_balance': True,
                 'event' : event,
             })
 
-        book_slot(user, slot_id)
+        booking = book_slot(user, slot_id)
         
+        if booking is None:
+            return redirect('users:home')
 
         return redirect('booking:booking_success')
 
     event = get_object_or_404(Event.objects.select_related("organizer"), pk = event_id)
 
     return render(request, 'events_book.html', {
-        'event' : event
+        'event' : event,
+        'slot': slot,
     })
 
 def booking_success(request):

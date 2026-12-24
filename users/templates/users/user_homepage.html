@@ -1,4 +1,4 @@
-{% extends "users/base.html" %}
+{% extends "base.html" %}
 
 {% block title %}My account{% endblock %}
 
@@ -8,19 +8,17 @@
     .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
     .label { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; font-weight: 500; }
 
-    /* Wallet box */
     .wallet-balance { margin: 0 0 1.25rem; font: 700 2.6rem/1.1 var(--font-head); letter-spacing: -0.02em; }
 
-    /* Account details box */
     .info { margin: 0; }
     .info div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
     .info div:last-child { border-bottom: 0; }
     .info dt { color: var(--muted); }
     .info dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 
-    /* Sections below */
     .block { margin-top: 3.5rem; }
     .block > h2 { margin-bottom: 1.25rem; }
+    .sub-heading { margin: 2.5rem 0 1rem; font-size: 1.1rem; color: var(--muted); }
     .panel.flush { padding: 0; overflow-x: auto; }
     .table tr:last-child td { border-bottom: 0; }
     .credit { color: #0f7b4f; font-weight: 600; }
@@ -31,14 +29,14 @@
 
 {% block content %}
 
-  <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+  <h1>Hello, {{ user.get_full_name|default:user.username }}</h1>
   <p class="muted">Here's a summary of your account.</p>
 
   <div class="top">
 
     <section class="panel">
       <p class="label">Wallet balance</p>
-      <p class="wallet-balance">Rs. {{ user.balance }}</p>
+      <p class="wallet-balance">₹ {{ user.balance }}</p>
       <a class="btn" href="{% url 'users:addmoney' %}">Add money</a>
     </section>
 
@@ -51,6 +49,6 @@
         <div><dt>Member since</dt><dd>{{ user.date_joined|date:"j F Y" }}</dd></div>
       </dl>
     </section>
-  </div>
 
+  </div>
 {% endblock %}

@@ -5,8 +5,8 @@ from .models import *
 
 class BookingAdmin(admin.ModelAdmin):
     model = Booking
-    list_display = ['user__username', 'event__name', 'booked_at']
-    list_select_related = ['user', 'event']
+    list_display = ['user__username', 'slot__event__name', 'booked_at']
+    list_select_related = ['user', 'slot']
 
 class TransactionAdmin(admin.ModelAdmin):
     model = Transaction
@@ -15,9 +15,10 @@ class TransactionAdmin(admin.ModelAdmin):
 
 class EventAdmin(admin.ModelAdmin):
     model = Event
-    list_display = ['name', 'ticketprice', 'organizer__first_name', 'booked_slots']
+    list_display = ['name', 'organizer__first_name',]
 
 
 admin.site.register(Event, EventAdmin)
 admin.site.register(Booking, BookingAdmin)
 admin.site.register(Transaction, TransactionAdmin)
+admin.site.register(TimeSlot)

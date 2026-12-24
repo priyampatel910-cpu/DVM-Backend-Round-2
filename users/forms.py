@@ -38,6 +38,6 @@ class EventCreateForm(forms.ModelForm):
 
 
 class SlotCountForm(forms.Form):
-    slot = forms.IntegerField(
+    slots = forms.IntegerField(
         min_value=1, max_value=20, label="How many slots? (Enter 1 if event is not slot based.)"
     )

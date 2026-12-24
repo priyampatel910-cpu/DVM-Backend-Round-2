@@ -1,4 +1,4 @@
-{% extends "organizers/base.html" %}
+{% extends "base.html" %}
 
 {% block title %}{{ event.title }}{% endblock %}
 
@@ -31,8 +31,9 @@
     .slot-link { margin-top: 1rem; color: var(--primary); font-weight: 600; font-size: .95rem; }
 
     /* Event details */
-    .event-image { aspect-ratio: 16 / 9; margin-bottom: 1.5rem; background: var(--soft); border-radius: 12px; overflow: hidden; }
-    .event-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .detail-row { display: flex; flex-wrap: wrap; gap: 1.75rem; align-items: flex-start; }
+    .detail-row .poster { flex: none; width: 200px; }
+    .detail-row .text { flex: 1; min-width: 240px; }
     .details { display: grid; grid-template-columns: 7rem 1fr; gap: .6rem 1rem; margin: 0 0 1.5rem; }
     .details dt { color: var(--muted); }
     .details dd { margin: 0; font-weight: 500; }
@@ -41,16 +42,17 @@
 {% endblock %}
 
 {% block content %}
-  <a class="back" href="{% url 'users:home' %}">← Back to dashboard</a>
+  <a class="back" href="/organizer/">← Back to dashboard</a>
 
   <span class="badge">{{ event.category }}</span>
-  <h1>{{ event.name }}</h1>
+  <h1>{{ event.title }}</h1>
 
   {# ===== Totals across all slots ===== #}
   <div class="stats">
     <div class="panel">
       <p class="stat-label">Total revenue</p>
-      <p class="stat-value">₹ {{ total_revenue }}</p>
+      {# Add your currency symbol before the number, e.g. $ or ₹ #}
+      <p class="stat-value">{{ total_revenue }}</p>
     </div>
     <div class="panel">
       <p class="stat-label">Tickets sold</p>
@@ -60,7 +62,10 @@
       <p class="stat-label">Slots</p>
       <p class="stat-value">{{ slots|length }}</p>
     </div>
-    
+    <div class="panel">
+      <p class="stat-label">Ticket price</p>
+      <p class="stat-value">{{ event.price }}</p>
+    </div>
   </div>
 
   {# ===== One box per slot ===== #}
@@ -72,13 +77,9 @@
       {% for slot in slots %}
         {# Change this address to match your slot details page #}
         <a class="slot-card" href="/organizer/events/{{ event.id }}/slots/{{ slot.id }}/">
-          {% if slots|length == 1 %}
-            <p class="slot-name">Details</p>
-          {% else %}
-            <p class="slot-name">Slot {{ forloop.counter }}</p>
-          {% endif %}
+          <p class="slot-name">Slot {{ forloop.counter }}</p>
           <p class="slot-date">{{ slot.date|date:"D, j M Y" }}</p>
-          <p class="slot-time">{{ slot.start_at|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</p>
+          <p class="slot-time">{{ slot.start_time|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</p>
 
           <div class="slot-figures">
             <div>
@@ -106,24 +107,29 @@
     <h2 style="margin-bottom: 1.25rem;">Event details</h2>
     <div class="panel">
 
-      <div class="event-image">
-        {% if event.image %}
-          <img src="{{ event.image.url }}" alt="{{ event.title }}">
-        {% endif %}
+      <div class="detail-row">
+        {# IMAGE: the portrait poster uploaded for this event #}
+        <div class="poster">
+          {% if event.image %}
+            <img src="{{ event.image.url }}" alt="{{ event.title }}">
+          {% endif %}
+        </div>
+
+        <div class="text">
+          <dl class="details">
+            <dt>Venue</dt>
+            <dd>{{ event.venue }}</dd>
+
+            <dt>Category</dt>
+            <dd>{{ event.category }}</dd>
+
+            <dt>Ticket price</dt>
+            <dd>{{ event.price }}</dd>
+          </dl>
+
+          <p class="description">{{ event.description|linebreaksbr }}</p>
+        </div>
       </div>
-
-      <dl class="details">
-        <dt>Venue</dt>
-        <dd>{{ event.venue }}</dd>
-
-        <dt>Category</dt>
-        <dd>{{ event.category }}</dd>
-
-        <dt>Organizer</dt>
-        <dd>{{ event.organizer }}</dd>
-      </dl>
-
-      <p class="description">{{ event.description|linebreaksbr }}</p>
     </div>
   </section>
 {% endblock %}
