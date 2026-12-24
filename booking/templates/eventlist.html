@@ -21,18 +21,18 @@
 
           <div class="event-card-body">
             <span class="badge">{{ event.category }}</span>{% if count > 1 %}<span class="tag">{{ count }} slots</span>{% endif %}
-            <h3>{{ event.title }}</h3>
+            <h3>{{ event.name }}</h3>
             <ul class="event-info">
               <li>
                 {% if count > 1 %}Next: {{ first.date|date:"D, j M" }}{% else %}{{ first.date|date:"D, j M Y" }}{% endif %}
-                at {{ first.start_time|time:"g:i A" }}
+                at {{ first.start_at|time:"g:i A" }}
               </li>
               <li>{{ event.venue }}</li>
             </ul>
           </div>
 
           <div class="event-card-footer">
-            <span class="price">₹ {{ event.price }}</span>
+            <span class="price">₹ {{ event.ticketprice }}</span>
             {# Change this address to match your event details page #}
             <a class="btn btn-sm" href="{% url 'booking:eventdetails' event_id=event.id %}">View details</a>
           </div>

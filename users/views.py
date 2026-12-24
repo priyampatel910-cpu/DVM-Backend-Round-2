@@ -8,10 +8,12 @@ from django.db.models import F
 from django.db import transaction
 
 def login_view(request):
-    if request.method =="POST":
-        username = request.POST["username"]
-        password = request.POST["password"]
+    if request.user.is_authenticated:
+        return redirect('users:home')
 
+    if request.method =="POST":
+        username = request.POST.get('username')
+        password = request.POST.get('password')
         user = authenticate(username = username, password = password)
 
         if user is not None:

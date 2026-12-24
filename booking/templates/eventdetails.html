@@ -31,7 +31,7 @@
 {% endblock %}
 
 {% block content %}
-  <a class="back" href="{% url 'booking:eventlist' %}">← Back to events</a>
+  <a class="back" href="{% url 'booking:events_index' %}">← Back to events</a>
 
   <div class="layout">
     <section>
@@ -90,7 +90,7 @@
           {% elif slot.seat_left <= 0 %}
             <span class="slot-note">Sold out</span>
           {% else %}
-            <a class="btn btn-sm" href="{% url 'booking:events_books' event_id=event.id slot_id=slot.id %}">Book</a>
+            <a class="btn btn-sm" href="{% url 'booking:events_book' event_id=event.id slot_id=slot.id %}">Book</a>
           {% endif %}
         </div>
       {% empty %}

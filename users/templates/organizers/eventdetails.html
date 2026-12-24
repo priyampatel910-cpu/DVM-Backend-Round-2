@@ -76,7 +76,7 @@
     <div class="grid">
       {% for slot in slots %}
         {# Change this address to match your slot details page #}
-        <a class="slot-card" href="/organizer/events/{{ event.id }}/slots/{{ slot.id }}/">
+        <a class="slot-card" href="{% url 'users:event' %}">
           <p class="slot-name">Slot {{ forloop.counter }}</p>
           <p class="slot-date">{{ slot.date|date:"D, j M Y" }}</p>
           <p class="slot-time">{{ slot.start_time|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</p>
@@ -111,7 +111,7 @@
         {# IMAGE: the portrait poster uploaded for this event #}
         <div class="poster">
           {% if event.image %}
-            <img src="{{ event.image.url }}" alt="{{ event.title }}">
+            <img src="{{ event.image.url }}" alt="{{ event.name }}">
           {% endif %}
         </div>
 
@@ -122,9 +122,6 @@
 
             <dt>Category</dt>
             <dd>{{ event.category }}</dd>
-
-            <dt>Ticket price</dt>
-            <dd>{{ event.price }}</dd>
           </dl>
 
           <p class="description">{{ event.description|linebreaksbr }}</p>

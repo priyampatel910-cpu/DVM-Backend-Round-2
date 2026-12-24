@@ -63,7 +63,7 @@
         <h3>Slot details</h3>
         <dl class="rows">
           <div class="row"><dt>Date</dt><dd>{{ slot.start_at|date:"l, j F Y" }}</dd></div>
-          <div class="row"><dt>Time</dt><dd>{{ slot.start_at|time:"g:i A" }}/dd></div>
+          <div class="row"><dt>Time</dt><dd>{{ slot.start_at|time:"g:i A" }}</dd></div>
           <div class="row"><dt>Venue</dt><dd>{{ event.venue }}</dd></div>
           {% if slot.seats_left is not None %}
             <div class="row"><dt>Seats left</dt><dd>{{ slot.seats_left }}</dd></div>
@@ -92,10 +92,10 @@
           <h3>Payment summary</h3>
 
           <dl class="rows">
-            <div class="row"><dt>Ticket price</dt><dd>₹ {{ event.ticketprice }}</dd></div>
-            <div class="row"><dt>Wallet balance</dt><dd>{{ user.balance }}</dd></div>
-            {% if not already_booked and not slot.is_full and user.balance >= event.price %}
-              <div class="row"><dt>Balance after booking</dt><dd>{{ balance_after }}</dd></div>
+            <div class="row"><dt>Ticket price</dt><dd>₹ {{ slot.ticketprice }}</dd></div>
+            <div class="row"><dt>Wallet balance</dt><dd>₹ {{ user.balance }}</dd></div>
+            {% if not already_booked and not slot.is_full and user.balance >= slot.ticketprice %}
+              <div class="row"><dt>Balance after booking</dt><dd>₹ {{ balance_left }}</dd></div>
             {% endif %}
           </dl>
 
@@ -108,7 +108,7 @@
             <div class="alert alert-error" style="margin: 1rem 0 0;">
               This slot is sold out. <a href="{% url 'booking:eventdetails' event_id=event.id %}">Choose another slot</a>
             </div>
-          {% elif insufficient_ballance %}
+          {% elif insufficient_balance %}
             <div class="alert alert-error" style="margin: 1rem 0 0;">
               Your wallet balance is too low for this ticket.
               {# Change /wallet/add/ to the page where users add money #}
@@ -122,7 +122,7 @@
         <div class="ticket-stub">
           <div>
             <span class="total-label">Total</span>
-            <span class="price">{{ event.ticketprice }}</span>
+            <span class="price">₹ {{ slot.ticketprice }}</span>
           </div>
           <button class="btn" type="submit" {% if already_booked or slot.seats_left <= 0 or user.balance < event.ticketprice %}disabled{% endif %}>
             Confirm booking
