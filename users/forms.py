@@ -41,3 +41,8 @@ class SlotCountForm(forms.Form):
     slots = forms.IntegerField(
         min_value=1, max_value=20, label="How many slots? (Enter 1 if event is not slot based.)"
     )
+
+class AddMoneyForm(forms.Form):
+    added_balance = forms.IntegerField(
+        min_value=1, max_value=100000, label="Amount",
+    )

@@ -82,7 +82,7 @@
     <div class="grid">
       {% for slot in slots %}
         {# Change this address to match your slot details page #}
-        <a class="slot-card" href="{% url 'users:slotdetails' %}">
+        <a class="slot-card" href="{% url 'users:slotdetails' event_id=event.id slot_id=slot.id %}">
           <p class="slot-name">Slot {{ forloop.counter }}</p>
           <p class="slot-date">{{ slot.start_at|date:"D, j M Y" }}</p>
           <p class="slot-time">{{ slot.start_at|time:"g:i A" }}</p>
@@ -94,7 +94,7 @@
             </div>
             <div>
               <span class="figure-label">Booked</span>
-              <span class="figure-value">{{ slot.capacity - slot.seat_left }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</span>
+              <span class="figure-value">{{ slot.booked }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</span>
             </div>
           </div>
 

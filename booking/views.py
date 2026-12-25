@@ -6,6 +6,7 @@ from django.utils import timezone
 from .utilities import *
 from django.contrib import messages
 from django.db.models import Max, Min, Q
+from django.contrib.auth.decorators import login_required
 
 # Create your views here.
 
@@ -37,55 +38,51 @@ def eventdetails_view(request, event_id):
         
     })
 
+@login_required
 def events_book(request, event_id, slot_id):
     if request.user.is_organizer:
         return redirect('users:login')
 
     user = request.user
+    event = get_object_or_404(Event.objects.select_related("organizer"), pk=event_id)
     slot = get_object_or_404(TimeSlot, pk=slot_id, event=event)
-    event = get_object_or_404(Event.objects.select_related("organizer"), pk = event_id)
 
-    
     if request.method == "POST":
-        is_already_booked = slot.bookings.filter(user__id = user.id).exists()
+        booking, error = book_slot(user, slot_id)
 
-        if is_already_booked:
-            return render(request, 'events_book.html',{
-                'is_already_booked' : True,
-                'event' : event,
-                'slot' : slot,
-            })
-        
-        if slot.seat_left <= 0:
+        if error == "already_booked":
             return render(request, 'events_book.html', {
-                'error_message' : True,
-                'event' : event,
+                'is_already_booked': True,
+                'event': event,
                 'slot': slot,
             })
-        
-        if user.balance < slot.ticketprice:
+
+        if error == "sold_out" or error == "already_booked":
+            slot.refresh_from_db()
+            return render(request, 'events_book.html', {
+                'error_message': "Sold out / Already started",
+                'event': event,
+                'slot': slot,
+            })
+
+        if error == "insufficient_balance":
             return render(request, 'events_book.html', {
                 'insufficient_balance': True,
-                'event' : event,
+                'event': event,
                 'slot': slot,
             })
 
-        booking = book_slot(user, slot_id)
-        
         if booking is None:
-            messages.error(
-                request, "An error has occured while booking!"
-            )
-            return redirect('booking:eventdetail', event_id = event.pk)
+            messages.error(request, "An error has occurred while booking!")
+            return redirect('booking:eventdetail', event_id=event.pk)
 
         messages.success(
             request, f"Booking for {event.name} at {slot.start_at} was successful!"
         )
-
         return redirect('users:home')
 
     return render(request, 'events_book.html', {
-        'event' : event,
+        'event': event,
         'slot': slot,
-        'balance_left': user.balance - slot.ticketprice
+        'balance_left': user.balance - slot.ticketprice,
     })

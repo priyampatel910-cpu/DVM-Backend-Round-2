@@ -9,7 +9,7 @@ class Event(models.Model):
 
     category = models.CharField(blank=True, default='')
 
-    description = models.CharField(blank=True, default="No description was added.")
+    description = models.TextField(blank=True, default="No description was added.")
 
     venue = models.CharField()
 

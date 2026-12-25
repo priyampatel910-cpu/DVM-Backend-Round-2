@@ -90,7 +90,7 @@
             <div class="slot-time">{{ slot.start_at|time:"g:i A" }}</div>
           </div>
 
-          {% if user_booking.slot_id == slot.id %}
+          {% if user_booking.slot.id == slot.id %}
             <span class="slot-note">Your slot</span>
           {% elif user_booking %}
           {% elif user.is_organizer %}

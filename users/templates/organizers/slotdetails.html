@@ -27,13 +27,13 @@
 {% endblock %}
 
 {% block content %}
-  {# Change this address to match your organizer event details page #}
+
   <a class="back" href="{% url 'users:eventdetails' event_id=event.id %}">← Back to {{ event.name }}</a>
 
   <span class="badge">{{ event.category }}</span>
   <h1>{{ event.name }}</h1>
   <p class="when">
-    {{ slot.date|date:"l, j F Y" }} · {{ slot.start_at|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}
+    {{ slot.date|date:"l, j F Y" }} · {{ slot.start_at|time:"g:i A" }}
   </p>
 
   {# ===== This slot's numbers ===== #}

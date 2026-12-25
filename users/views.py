@@ -4,7 +4,7 @@ from django.forms import inlineformset_factory
 from .forms import *
 from booking.models import *
 from .models import User
-from django.db.models import F, Max, Min
+from django.db.models import F, Max, Min, Count
 from django.db import transaction
 
 def login_view(request):
@@ -77,13 +77,10 @@ def logout_view(request):
     return redirect('users:home')
 
 def addmoney(request):
-    if request.method == "POST":
-        added_balance = (int)(request.POST['added_balance'])
+    form = AddMoneyForm(request.POST or None)
 
-        if added_balance<=0:
-            return render(request, 'users/addmoney.html',{
-                'error_msg' : 'Error: You must add a valid balance to proceed'
-            })
+    if request.method == "POST" and form.is_valid():
+        amount = form.cleaned_data['added_balance']        
 
         with transaction.atomic():
             User.objects.filter(pk=request.user.pk).update(balance = F('balance') + added_balance)    
@@ -94,9 +91,11 @@ def addmoney(request):
                 change=added_balance
             )
 
-        return render(request, 'users/addmoney_successpage.html', {
-            'added_balance' : added_balance
-        })
+        messages.success(
+            request, f"Rs. {added_balance} were added to your wallet successfully!"
+        )
+
+        return redirect('users:home')
 
     return render(request, 'users/addmoney.html')
 
@@ -120,6 +119,7 @@ def mybookings(request):
     return render(request, 'users/viewbookings.html', {
         'transactions' : transactions,
         'upcoming_bookings' : upcoming_bookings,
+        'past_bookings' : past_bookings,
     })
 
 def organizer_get_slotcount(request):
@@ -192,7 +192,7 @@ def organizer_eventdetails(request, event_id):
 
     event = get_object_or_404(Event, id=event_id, organizer = request.user)
 
-    slots = event.slots.all()
+    slots = event.slots.annotate(booked=Count('bookings'))
 
     revenue = 0
     sold_tickets = 0
@@ -205,6 +205,7 @@ def organizer_eventdetails(request, event_id):
         max_price=Max('ticketprice'),
         min_price=Min('ticketprice'),
         )
+
 
     return render(request, 'organizers/eventdetails.html', {
         'event' : event,
@@ -229,4 +230,5 @@ def organizer_slotdetails(request, event_id, slot_id):
     return render(request, 'organizers/slotdetails.html', {
         'slot': slot,
         'event': event,
+        "bookings": slot.bookings.select_related("user").order_by("booked_at"),
     })
