@@ -52,7 +52,7 @@
             <dd>{{ event.venue }}</dd>
 
             <dt>Organizer</dt>
-            <dd>{{ event.organizer }}</dd>
+            <dd>{{ event.organizer.first_name }}</dd>
 
             <dt>Ticket price</dt>
             {# Add your currency symbol before the number, e.g. $ or ₹ #}
@@ -75,6 +75,12 @@
           You already have a ticket for this event.
           <a href="{% url 'users:mybookings' %}">View my bookings</a>
         </div>
+
+      {% elif user.is_organizer %}
+        <div class="alert alert-warning">
+          Organizers can't book tickets. Create a personal account to proceed.
+          <a href="{% url 'users:home' %}">&larr Back to home</a>
+        </div>
       {% endif %}
 
       {% for slot in slots %}
@@ -87,6 +93,7 @@
           {% if user_booking.slot_id == slot.id %}
             <span class="slot-note">Your slot</span>
           {% elif user_booking %}
+          {% elif user.is_organizer %}
           {% elif slot.seat_left <= 0 %}
             <span class="slot-note">Sold out</span>
           {% else %}

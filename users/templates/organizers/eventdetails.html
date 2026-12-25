@@ -42,21 +42,21 @@
 {% endblock %}
 
 {% block content %}
-  <a class="back" href="/organizer/">← Back to dashboard</a>
+  <a class="back" href="{% url 'users:home' %}">← Back to dashboard</a>
 
   <span class="badge">{{ event.category }}</span>
-  <h1>{{ event.title }}</h1>
+  <h1>{{ event.name }}</h1>
 
   {# ===== Totals across all slots ===== #}
   <div class="stats">
     <div class="panel">
       <p class="stat-label">Total revenue</p>
       {# Add your currency symbol before the number, e.g. $ or ₹ #}
-      <p class="stat-value">{{ total_revenue }}</p>
+      <p class="stat-value">₹ {{ revenue }}</p>
     </div>
     <div class="panel">
       <p class="stat-label">Tickets sold</p>
-      <p class="stat-value">{{ tickets_sold }}</p>
+      <p class="stat-value">{{ sold_tickets }}</p>
     </div>
     <div class="panel">
       <p class="stat-label">Slots</p>
@@ -64,7 +64,13 @@
     </div>
     <div class="panel">
       <p class="stat-label">Ticket price</p>
-      <p class="stat-value">{{ event.price }}</p>
+      <p class="stat-value"> 
+        {% if highest == lowest %}
+          ₹ {{ highest }}
+        {% else %}
+          ₹ {{ lowest }} - {{ highest }}
+        {% endif %}
+      </p>
     </div>
   </div>
 
@@ -76,19 +82,19 @@
     <div class="grid">
       {% for slot in slots %}
         {# Change this address to match your slot details page #}
-        <a class="slot-card" href="{% url 'users:event' %}">
+        <a class="slot-card" href="{% url 'users:slotdetails' %}">
           <p class="slot-name">Slot {{ forloop.counter }}</p>
-          <p class="slot-date">{{ slot.date|date:"D, j M Y" }}</p>
-          <p class="slot-time">{{ slot.start_time|time:"g:i A" }} – {{ slot.end_time|time:"g:i A" }}</p>
+          <p class="slot-date">{{ slot.start_at|date:"D, j M Y" }}</p>
+          <p class="slot-time">{{ slot.start_at|time:"g:i A" }}</p>
 
           <div class="slot-figures">
             <div>
               <span class="figure-label">Earned</span>
-              <span class="figure-value">{{ slot.revenue }}</span>
+              <span class="figure-value">{{ slot.slot_revenue }}</span>
             </div>
             <div>
               <span class="figure-label">Booked</span>
-              <span class="figure-value">{{ slot.booked_count }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</span>
+              <span class="figure-value">{{ slot.capacity - slot.seat_left }}{% if slot.capacity %} <span class="of">/ {{ slot.capacity }}</span>{% endif %}</span>
             </div>
           </div>
 
@@ -108,7 +114,6 @@
     <div class="panel">
 
       <div class="detail-row">
-        {# IMAGE: the portrait poster uploaded for this event #}
         <div class="poster">
           {% if event.image %}
             <img src="{{ event.image.url }}" alt="{{ event.name }}">

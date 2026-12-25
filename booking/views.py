@@ -4,16 +4,18 @@ from django.db import transaction
 from users.models import User
 from django.utils import timezone
 from .utilities import *
+from django.contrib import messages
+from django.db.models import Max, Min, Q
 
 # Create your views here.
 
 def events_index(request):
 
-    events = Event.objects.filter(slots__start_at__gt=timezone.now()).distinct().only(
-        'id',
-        'category',
-        'name',
-        'venue',
+    upcoming = Q(slots__start_at__gt=timezone.now())
+
+    events = Event.objects.filter(upcoming).distinct().annotate(
+        highest = Max('slots__ticketprice', filter = upcoming),
+        lowest = Min('slots__ticketprice', filter = upcoming)
     )
 
     return render(request, 'eventlist.html', {
@@ -21,14 +23,12 @@ def events_index(request):
     })
 
 def eventdetails_view(request, event_id):
-    if not request.user.is_authenticated:
-        return redirect('users:login')
         
     event = Event.objects.filter(pk = event_id).first()
 
     user_booking = event.bookings.filter(user = request.user)
 
-    slots = TimeSlot.objects.filter(event=event)
+    slots = TimeSlot.objects.filter(event=event, start_at__gt=timezone.now())
 
     return render(request, 'eventdetails.html', {
         'event': event,
@@ -38,11 +38,11 @@ def eventdetails_view(request, event_id):
     })
 
 def events_book(request, event_id, slot_id):
-    if not request.user.is_authenticated:
+    if request.user.is_organizer:
         return redirect('users:login')
 
     user = request.user
-    slot = TimeSlot.objects.filter(pk = slot_id).first()
+    slot = get_object_or_404(TimeSlot, pk=slot_id, event=event)
     event = get_object_or_404(Event.objects.select_related("organizer"), pk = event_id)
 
     
@@ -73,15 +73,19 @@ def events_book(request, event_id, slot_id):
         booking = book_slot(user, slot_id)
         
         if booking is None:
-            return redirect('users:home')
+            messages.error(
+                request, "An error has occured while booking!"
+            )
+            return redirect('booking:eventdetail', event_id = event.pk)
 
-        return redirect('booking:booking_success')
+        messages.success(
+            request, f"Booking for {event.name} at {slot.start_at} was successful!"
+        )
+
+        return redirect('users:home')
 
     return render(request, 'events_book.html', {
         'event' : event,
         'slot': slot,
         'balance_left': user.balance - slot.ticketprice
     })
-
-def booking_success(request):
-    return render(request, 'booking_success.html')

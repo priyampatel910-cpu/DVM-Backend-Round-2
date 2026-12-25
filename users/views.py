@@ -4,7 +4,7 @@ from django.forms import inlineformset_factory
 from .forms import *
 from booking.models import *
 from .models import User
-from django.db.models import F
+from django.db.models import F, Max, Min
 from django.db import transaction
 
 def login_view(request):
@@ -28,6 +28,9 @@ def login_view(request):
     return render(request, 'users/login.html')
 
 def signup_view(request):
+    if request.user.is_authenticated:
+        return redirect('users:home')
+
     if request.method == "POST":
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
@@ -70,15 +73,10 @@ def homeredirect(request):
     return redirect('users:home')
 
 def logout_view(request):
-    if request.user.is_authenticated:
-        logout(request)
-
+    logout(request)
     return redirect('users:home')
 
 def addmoney(request):
-    if not request.user.is_authenticated:
-        return redirect('users:login')
-
     if request.method == "POST":
         added_balance = (int)(request.POST['added_balance'])
 
@@ -104,9 +102,6 @@ def addmoney(request):
 
 
 def mybookings(request):
-    if not request.user.is_authenticated:
-        return redirect('users:login')
-
     transactions = Transaction.objects.filter(user=request.user).only(
         'transaction_at',
         'description',
@@ -149,7 +144,7 @@ def organizer_get_slotcount(request):
     })
 
 def organizer_addevent(request, slotcount):
-    if not request.user.is_authenticated or not request.user.is_organizer:
+    if not request.user.is_organizer:
         return redirect('users:home')
 
     SlotFormSet = inlineformset_factory(
@@ -192,7 +187,7 @@ def organizer_addevent(request, slotcount):
     })
 
 def organizer_eventdetails(request, event_id):
-    if not request.user.is_authenticated or not request.user.is_organizer:
+    if not request.user.is_organizer:
         return redirect('users:home')
 
     event = get_object_or_404(Event, id=event_id, organizer = request.user)
@@ -206,11 +201,18 @@ def organizer_eventdetails(request, event_id):
         sold_tickets += slot.bookings.count()
         revenue = revenue + slot.slot_revenue
 
+    extreme = event.slots.aggregate(
+        max_price=Max('ticketprice'),
+        min_price=Min('ticketprice'),
+        )
+
     return render(request, 'organizers/eventdetails.html', {
         'event' : event,
         'revenue' : revenue,
         'slots': slots,
         'sold_tickets': sold_tickets,
+        'highest': int(extreme['max_price']),
+        'lowest': int(extreme['min_price']),
     })
 
 def organizer_slotdetails(request, event_id, slot_id):
@@ -220,9 +222,9 @@ def organizer_slotdetails(request, event_id, slot_id):
     if not Event.objects.filter(pk = event_id, organizer=request.user).exists():
         return redirect('users:home')
 
-    event = Event.objects.filter(pk = event_id, organizer=request.user).first()
+    event = get_object_or_404(Event, pk=event_id, organizer = request.user)
 
-    slot = TimeSlot.objects.filter(pk = slot_id).first()
+    slot = get_object_or_404(TimeSlot, pk=slot_id, event=event)
 
     return render(request, 'organizers/slotdetails.html', {
         'slot': slot,

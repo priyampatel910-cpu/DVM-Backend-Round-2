@@ -20,6 +20,14 @@ class Event(models.Model):
     def __str__(self):
         return f"{self.name}"
 
+    @property
+    def next_slot(self):
+        return self.slots.filter(start_at__gt=timezone.now()).first()
+
+    @property
+    def upcoming_slots_number(self):
+        return self.slots.filter(start_at__gt=timezone.now()).count()
+
 class TimeSlot(models.Model):
     event = models.ForeignKey(
         Event, on_delete=models.CASCADE, related_name='slots'

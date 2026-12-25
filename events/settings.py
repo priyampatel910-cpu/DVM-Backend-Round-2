@@ -105,6 +105,8 @@ if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
         },
     }
 
+LOGIN_URL = 'users:login'
+
 LOGIN_REDIRECT_URL = 'users:home'
 
 ROOT_URLCONF = 'events.urls'

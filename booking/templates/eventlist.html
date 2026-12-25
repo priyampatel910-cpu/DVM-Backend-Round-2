@@ -8,8 +8,7 @@
 
   <div class="grid grid-posters">
     {% for event in events %}
-      {# count = number of upcoming slots, first = the next one #}
-      {% with count=event.upcoming_slots|length first=event.upcoming_slots.0 %}
+      {% with count=event.upcoming_slots_number %}
         <article class="event-card">
 
           {# IMAGE: the poster or photo the organizer uploaded for this event #}
@@ -24,16 +23,21 @@
             <h3>{{ event.name }}</h3>
             <ul class="event-info">
               <li>
-                {% if count > 1 %}Next: {{ first.date|date:"D, j M" }}{% else %}{{ first.date|date:"D, j M Y" }}{% endif %}
-                at {{ first.start_at|time:"g:i A" }}
+                {% if count > 1 %}Next: {{ event.next_slot.start_at|date:"D, j M" }}{% else %}{{ event.next_slot.start_at|date:"D, j M Y" }}{% endif %}
+                at {{ event.next_slot.start_at|time:"g:i A" }}
               </li>
               <li>{{ event.venue }}</li>
             </ul>
           </div>
 
           <div class="event-card-footer">
-            <span class="price">₹ {{ event.ticketprice }}</span>
-            {# Change this address to match your event details page #}
+            <span class="price">₹ 
+              {% if event.highest == event.lowest %}
+                {{ event.highest }}
+              {% else %}
+                {{ event.lowest }} - {{ event.highest }}
+              {% endif %}
+            </span>
             <a class="btn btn-sm" href="{% url 'booking:eventdetails' event_id=event.id %}">View details</a>
           </div>
 
