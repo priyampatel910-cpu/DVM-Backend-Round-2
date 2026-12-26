@@ -55,7 +55,7 @@
         <div>
           <span class="badge">{{ event.category }}</span>
           <h2>{{ event.name }}</h2>
-          <p>Organized by {{ event.organizer }}</p>
+          <p>Organized by {{ event.organizer.get_full_name }}</p>
         </div>
       </section>
 
@@ -108,7 +108,7 @@
             <div class="alert alert-error" style="margin: 1rem 0 0;">
               {{ error_message }} <a href="{% url 'booking:eventdetails' event_id=event.id %}">Choose another slot</a>
             </div>
-          {% elif insufficient_balance %}
+          {% elif user.balance < slot.ticketprice %}
             <div class="alert alert-error" style="margin: 1rem 0 0;">
               Your wallet balance is too low for this ticket.
 

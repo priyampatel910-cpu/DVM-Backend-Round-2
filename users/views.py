@@ -6,6 +6,7 @@ from booking.models import *
 from .models import User
 from django.db.models import F, Max, Min, Count
 from django.db import transaction
+from django.contrib import messages
 
 def login_view(request):
     if request.user.is_authenticated:
@@ -80,7 +81,7 @@ def addmoney(request):
     form = AddMoneyForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
-        amount = form.cleaned_data['added_balance']        
+        added_balance = form.cleaned_data['added_balance']        
 
         with transaction.atomic():
             User.objects.filter(pk=request.user.pk).update(balance = F('balance') + added_balance)    
@@ -88,7 +89,7 @@ def addmoney(request):
             Transaction.objects.create(
                 user=request.user,
                 description="Added to wallet",
-                change=added_balance
+                change=added_balance,
             )
 
         messages.success(
